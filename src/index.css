@@ -45,10 +45,10 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 
   /* ── Vault Design Tokens → Tailwind classes ─────────────────────────────
-     Colors   →  bg-vault-*  /  text-vault-*  /  border-vault-*
-     Radii    →  rounded-vault-*
-     Shadows  →  shadow-vault-*
-     Sizes    →  text-vault-* (font sizes)
+      Colors   →  bg-vault-*  /  text-vault-*  /  border-vault-*
+        Radii    →  rounded-vault-*
+        Shadows  →  shadow-vault-*
+      Sizes    →  text-vault-* (font sizes)
   ──────────────────────────────────────────────────────────────────────── */
 
   /* Brand / Accent */
