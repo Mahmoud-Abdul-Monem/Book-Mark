@@ -1,17 +1,22 @@
-import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Formik, Form, Field } from "formik";
 import { TfiEmail, TfiLock } from "react-icons/tfi";
 import { FcGoogle } from "react-icons/fc";
 import { FaGithub } from "react-icons/fa";
-import { FiLogIn, FiEye, FiEyeOff, FiShield } from "react-icons/fi";
+import { FiLogIn, FiShield, FiLoader } from "react-icons/fi";
+import { useLoginHook } from "@/features/auth-feature/hooks/Login-hook";
+import AuthAlert from "@/features/auth-feature/components/AuthAlert";
+import AuthField from "@/features/auth-feature/components/AuthField";
 
 export default function LoginComponent() {
-    const [showPassword, setShowPassword] = useState(false);
-
-    const handleSubmit = (values) => {
-        console.log(values);
-    };
+    const {
+        initialValues,
+        validationSchema,
+        handleSubmit,
+        isPending,
+        errorMessage,
+        infoMessage,
+    } = useLoginHook();
 
     return (
         <div className="w-full flex flex-col items-center justify-center py-6 sm:py-8 px-4">
@@ -32,88 +37,69 @@ export default function LoginComponent() {
             </div>
 
             <div className="w-full max-w-[440px] bg-vault-surface border border-vault-border rounded-vault-xl shadow-vault-card p-5 sm:p-7">
+                <AuthAlert type="success" message={infoMessage} />
+                <AuthAlert type="error" message={errorMessage} />
+
                 <Formik
-                    initialValues={{ identifier: "", password: "", rememberMe: false }}
+                    initialValues={initialValues}
+                    validationSchema={validationSchema}
                     onSubmit={handleSubmit}
                 >
-                    <Form className="flex flex-col gap-4">
-                        <div className="flex flex-col gap-1.5">
-                            <label
-                                htmlFor="email"
-                                className="text-vault-2xs font-semibold uppercase tracking-wider text-vault-text-secondary"
-                            >
-                                Email Address
-                            </label>
-                            <div className="relative flex items-center">
-                                <TfiEmail className="w-4 h-4 text-vault-placeholder absolute left-3.5 pointer-events-none shrink-0" />
-                                <Field
-                                    name="identifier"
-                                    id="email"
-                                    type="email"
-                                    placeholder="you@example.com"
-                                    className="w-full min-w-0 bg-vault-bg/70 text-vault-text placeholder:text-vault-placeholder border border-vault-border rounded-vault-md py-2.5 pl-10 pr-3 text-vault-sm focus:outline-none focus:border-vault-primary transition-colors"
-                                />
-                            </div>
-                        </div>
-
-                        <div className="flex flex-col gap-1.5">
-                            <div className="flex items-center justify-between gap-2">
-                                <label
-                                    htmlFor="password"
-                                    className="text-vault-2xs font-semibold uppercase tracking-wider text-vault-text-secondary"
-                                >
-                                    Password
-                                </label>
-                                <Link
-                                    to="/forget-password"
-                                    className="text-vault-xs font-medium text-vault-link hover:text-vault-primary-light transition-colors whitespace-nowrap shrink-0"
-                                >
-                                    Forgot password?
-                                </Link>
-                            </div>
-                            <div className="relative flex items-center">
-                                <TfiLock className="w-4 h-4 text-vault-placeholder absolute left-3.5 pointer-events-none shrink-0" />
-                                <Field
-                                    name="password"
-                                    id="password"
-                                    type={showPassword ? "text" : "password"}
-                                    placeholder="••••••••"
-                                    className="w-full min-w-0 bg-vault-bg/70 text-vault-text placeholder:text-vault-placeholder border border-vault-border rounded-vault-md py-2.5 pl-10 pr-10 text-vault-sm focus:outline-none focus:border-vault-primary transition-colors"
-                                />
-                                <button
-                                    type="button"
-                                    onClick={() => setShowPassword((prev) => !prev)}
-                                    aria-label={showPassword ? "Hide password" : "Show password"}
-                                    className="absolute right-3 text-vault-text-muted hover:text-vault-text transition-colors cursor-pointer shrink-0"
-                                >
-                                    {showPassword ? (
-                                        <FiEyeOff className="w-4 h-4" />
-                                    ) : (
-                                        <FiEye className="w-4 h-4" />
-                                    )}
-                                </button>
-                            </div>
-                        </div>
-
-                        <label className="inline-flex items-center gap-2.5 cursor-pointer select-none pt-0.5">
-                            <Field
-                                type="checkbox"
-                                name="rememberMe"
-                                className="w-4 h-4 shrink-0 rounded-vault-xs border border-vault-border bg-vault-bg accent-vault-primary cursor-pointer"
+                    {({ errors, touched }) => (
+                        <Form className="flex flex-col gap-4" noValidate>
+                            <AuthField
+                                name="email"
+                                label="Email Address"
+                                type="email"
+                                placeholder="you@example.com"
+                                icon={TfiEmail}
+                                errors={errors}
+                                touched={touched}
                             />
-                            <span className="text-vault-xs text-vault-text-secondary">
-                                Remember me on this device
-                            </span>
-                        </label>
 
-                        <button
-                            type="submit"
-                            className="mt-1 w-full bg-vault-btn-primary text-vault-btn-primary-fg hover:opacity-95 transition-opacity py-2.5 px-4 rounded-vault-md text-vault-sm font-semibold flex justify-center items-center gap-2 cursor-pointer shadow-vault-sm"
-                        >
-                            <FiLogIn className="w-4 h-4 shrink-0" />
-                            <span>Sign In</span>
-                        </button>
-                    </Form>
+                            <AuthField
+                                name="password"
+                                label="Password"
+                                type="password"
+                                placeholder="••••••••"
+                                icon={TfiLock}
+                                rightLabel={
+                                    <Link
+                                        to="/forget-password"
+                                        className="text-vault-xs font-medium text-vault-link hover:text-vault-primary-light transition-colors whitespace-nowrap shrink-0"
+                                    >
+                                        Forgot password?
+                                    </Link>
+                                }
+                                errors={errors}
+                                touched={touched}
+                            />
+
+                            <label className="inline-flex items-center gap-2.5 cursor-pointer select-none pt-0.5">
+                                <Field
+                                    type="checkbox"
+                                    name="rememberMe"
+                                    className="w-4 h-4 shrink-0 rounded-vault-xs border border-vault-border bg-vault-bg accent-vault-primary cursor-pointer"
+                                />
+                                <span className="text-vault-xs text-vault-text-secondary">
+                                    Remember me on this device
+                                </span>
+                            </label>
+
+                            <button
+                                type="submit"
+                                disabled={isPending}
+                                className="mt-1 w-full bg-vault-btn-primary text-vault-btn-primary-fg hover:opacity-95 disabled:opacity-60 disabled:cursor-not-allowed transition-opacity py-2.5 px-4 rounded-vault-md text-vault-sm font-semibold flex justify-center items-center gap-2 cursor-pointer shadow-vault-sm"
+                            >
+                                {isPending ? (
+                                    <FiLoader className="w-4 h-4 shrink-0 animate-spin" />
+                                ) : (
+                                    <FiLogIn className="w-4 h-4 shrink-0" />
+                                )}
+                                <span>{isPending ? "Signing In..." : "Sign In"}</span>
+                            </button>
+                        </Form>
+                    )}
                 </Formik>
 
                 <div className="flex items-center justify-center gap-3 w-full my-5">

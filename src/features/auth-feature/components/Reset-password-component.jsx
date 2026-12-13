@@ -1,16 +1,27 @@
-import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Formik, Form, Field } from "formik";
+import { Formik, Form } from "formik";
 import { TfiEmail, TfiLock } from "react-icons/tfi";
-import { FiCheckCircle, FiEye, FiEyeOff } from "react-icons/fi";
+import { FiCheckCircle, FiLoader } from "react-icons/fi";
+import { useResetPasswordHook } from "@/features/auth-feature/hooks/Reset-password-hook";
+import AuthAlert from "@/features/auth-feature/components/AuthAlert";
+import AuthField from "@/features/auth-feature/components/AuthField";
+import OtpBoxes from "@/features/auth-feature/components/OtpBoxes";
 
 export default function ResetPasswordComponent() {
-    const [showPassword, setShowPassword] = useState(false);
-    const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-
-    const handleSubmit = (values) => {
-        console.log(values);
-    };
+    const {
+        passedEmail,
+        initialValues,
+        validationSchema,
+        handleSubmit,
+        isPending,
+        errorMessage,
+        infoMessage,
+        digits,
+        inputRefs,
+        handleDigitChange,
+        handleKeyDown,
+        handlePaste,
+    } = useResetPasswordHook();
 
     return (
         <div className="w-full flex flex-col items-center justify-center py-6 sm:py-8 px-4">
@@ -23,99 +34,98 @@ export default function ResetPasswordComponent() {
                     Reset Your Password
                 </h1>
                 <p className="mt-2 text-vault-xs sm:text-vault-sm text-vault-text-muted leading-relaxed">
-                    Your identity has been verified. Create a new strong password for your vault.
+                    Enter the 4-digit code sent to your email and create a new strong
+                    password for your vault.
                 </p>
             </div>
 
             <div className="w-full max-w-[440px] bg-vault-surface border border-vault-border rounded-vault-xl shadow-vault-card p-5 sm:p-7">
-                <div className="flex items-center justify-between gap-2 bg-vault-bg/70 border border-vault-border rounded-vault-md px-3.5 py-2.5 mb-5">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                        <TfiEmail className="w-4 h-4 text-vault-placeholder shrink-0" />
-                        <span className="text-vault-xs sm:text-vault-sm text-vault-text truncate">
-                            you@domain.com
-                        </span>
+                {passedEmail && (
+                    <div className="flex items-center justify-between gap-2 bg-vault-bg/70 border border-vault-border rounded-vault-md px-3.5 py-2.5 mb-5">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                            <TfiEmail className="w-4 h-4 text-vault-placeholder shrink-0" />
+                            <span className="text-vault-xs sm:text-vault-sm text-vault-text truncate">
+                                {passedEmail}
+                            </span>
+                        </div>
+                        <Link
+                            to="/forget-password"
+                            className="text-vault-xs font-medium text-vault-link hover:text-vault-primary-light transition-colors shrink-0"
+                        >
+                            Change
+                        </Link>
                     </div>
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-[11px] font-medium shrink-0">
-                        <FiCheckCircle className="w-3 h-3 shrink-0" />
-                        <span>Verified</span>
-                    </span>
-                </div>
+                )}
+
+                <AuthAlert type="success" message={infoMessage} />
+                <AuthAlert type="error" message={errorMessage} />
 
                 <Formik
-                    initialValues={{ password: "", confirmPassword: "" }}
+                    initialValues={initialValues}
+                    validationSchema={validationSchema}
                     onSubmit={handleSubmit}
                 >
-                    <Form className="flex flex-col gap-4">
-                        <div className="flex flex-col gap-1.5">
-                            <label
-                                htmlFor="password"
-                                className="text-vault-2xs font-semibold uppercase tracking-wider text-vault-text-secondary"
-                            >
-                                New Password
-                            </label>
-                            <div className="relative flex items-center">
-                                <TfiLock className="w-4 h-4 text-vault-placeholder absolute left-3.5 pointer-events-none shrink-0" />
-                                <Field
-                                    name="password"
-                                    id="password"
-                                    type={showPassword ? "text" : "password"}
-                                    placeholder="At least 8 characters"
-                                    className="w-full min-w-0 bg-vault-bg/70 text-vault-text placeholder:text-vault-placeholder border border-vault-border rounded-vault-md py-2.5 pl-10 pr-10 text-vault-sm focus:outline-none focus:border-vault-primary transition-colors"
+                    {({ setFieldValue, errors, touched }) => (
+                        <Form className="flex flex-col gap-4" noValidate>
+                            {!passedEmail && (
+                                <AuthField
+                                    name="email"
+                                    label="Email Address"
+                                    type="email"
+                                    placeholder="you@domain.com"
+                                    icon={TfiEmail}
+                                    errors={errors}
+                                    touched={touched}
                                 />
-                                <button
-                                    type="button"
-                                    onClick={() => setShowPassword((prev) => !prev)}
-                                    aria-label={showPassword ? "Hide password" : "Show password"}
-                                    className="absolute right-3 text-vault-text-muted hover:text-vault-text transition-colors cursor-pointer shrink-0"
-                                >
-                                    {showPassword ? (
-                                        <FiEyeOff className="w-4 h-4" />
-                                    ) : (
-                                        <FiEye className="w-4 h-4" />
-                                    )}
-                                </button>
-                            </div>
-                        </div>
+                            )}
 
-                        <div className="flex flex-col gap-1.5">
-                            <label
-                                htmlFor="confirmPassword"
-                                className="text-vault-2xs font-semibold uppercase tracking-wider text-vault-text-secondary"
+                            <OtpBoxes
+                                label="4-Digit Reset Code"
+                                digits={digits}
+                                inputRefs={inputRefs}
+                                handleDigitChange={handleDigitChange}
+                                handleKeyDown={handleKeyDown}
+                                handlePaste={handlePaste}
+                                setFieldValue={setFieldValue}
+                                hasError={Boolean(touched.otp && errors.otp)}
+                            />
+
+                            <AuthField
+                                name="newPassword"
+                                label="New Password"
+                                type="password"
+                                placeholder="At least 8 characters"
+                                icon={TfiLock}
+                                errors={errors}
+                                touched={touched}
+                            />
+
+                            <AuthField
+                                name="confirmNewPassword"
+                                label="Confirm New Password"
+                                type="password"
+                                placeholder="Repeat your new password"
+                                icon={TfiLock}
+                                errors={errors}
+                                touched={touched}
+                            />
+
+                            <button
+                                type="submit"
+                                disabled={isPending}
+                                className="mt-1 w-full bg-vault-btn-primary text-vault-btn-primary-fg hover:opacity-95 disabled:opacity-60 disabled:cursor-not-allowed transition-opacity py-2.5 px-4 rounded-vault-md text-vault-sm font-semibold flex justify-center items-center gap-2 cursor-pointer shadow-vault-sm"
                             >
-                                Confirm New Password
-                            </label>
-                            <div className="relative flex items-center">
-                                <TfiLock className="w-4 h-4 text-vault-placeholder absolute left-3.5 pointer-events-none shrink-0" />
-                                <Field
-                                    name="confirmPassword"
-                                    id="confirmPassword"
-                                    type={showConfirmPassword ? "text" : "password"}
-                                    placeholder="Repeat your new password"
-                                    className="w-full min-w-0 bg-vault-bg/70 text-vault-text placeholder:text-vault-placeholder border border-vault-border rounded-vault-md py-2.5 pl-10 pr-10 text-vault-sm focus:outline-none focus:border-vault-primary transition-colors"
-                                />
-                                <button
-                                    type="button"
-                                    onClick={() => setShowConfirmPassword((prev) => !prev)}
-                                    aria-label={showConfirmPassword ? "Hide confirm password" : "Show confirm password"}
-                                    className="absolute right-3 text-vault-text-muted hover:text-vault-text transition-colors cursor-pointer shrink-0"
-                                >
-                                    {showConfirmPassword ? (
-                                        <FiEyeOff className="w-4 h-4" />
-                                    ) : (
-                                        <FiEye className="w-4 h-4" />
-                                    )}
-                                </button>
-                            </div>
-                        </div>
-
-                        <button
-                            type="submit"
-                            className="mt-1 w-full bg-vault-btn-primary text-vault-btn-primary-fg hover:opacity-95 transition-opacity py-2.5 px-4 rounded-vault-md text-vault-sm font-semibold flex justify-center items-center gap-2 cursor-pointer shadow-vault-sm"
-                        >
-                            <FiCheckCircle className="w-4 h-4 shrink-0" />
-                            <span>Reset Password</span>
-                        </button>
-                    </Form>
+                                {isPending ? (
+                                    <FiLoader className="w-4 h-4 shrink-0 animate-spin" />
+                                ) : (
+                                    <FiCheckCircle className="w-4 h-4 shrink-0" />
+                                )}
+                                <span>
+                                    {isPending ? "Resetting Password..." : "Reset Password"}
+                                </span>
+                            </button>
+                        </Form>
+                    )}
                 </Formik>
 
                 <p className="mt-6 text-center text-vault-xs text-vault-text-muted leading-relaxed">

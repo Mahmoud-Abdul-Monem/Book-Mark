@@ -1,0 +1,475 @@
+{
+  "info": {
+    "name": "Link Vault API",
+    "description": "# Link Vault Backend API\n\nComplete authentication and user management API built with NestJS, MongoDB (Mongoose), JWT, Nodemailer, and Google OAuth.\n\n## Authentication Model\n- All endpoints are **Private by default** via a global `AuthGuard`.\n- Public endpoints are explicitly marked with `@Public()`.\n- Private endpoints require an `Authorization: Bearer <accessToken>` header.\n- Running **Login** or **Google Sign-In / Sign-Up** automatically saves the returned `accessToken` to the `{{accessToken}}` collection variable.\n\n## Environment / Collection Variables\n- `baseUrl`: API base URL (default: `http://localhost:8000`)\n- `accessToken`: JWT Bearer token (auto-populated on login)\n- `userEmail`: Sample user email for testing\n- `userPassword`: Sample strong password for testing",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8000",
+      "type": "string"
+    },
+    {
+      "key": "accessToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "userEmail",
+      "value": "ahmed@example.com",
+      "type": "string"
+    },
+    {
+      "key": "userPassword",
+      "value": "Password1!",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "description": "Public health-check endpoints.",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/",
+              "host": ["{{baseUrl}}"],
+              "path": [""]
+            },
+            "description": "### Public Endpoint (`@Public()`)\nReturns `Hello World!` to verify the API server is running.\n\n**Responses:**\n- `200 OK`: Server is up and running."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "text/html; charset=utf-8"
+                }
+              ],
+              "body": "Hello World!"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Authentication",
+      "description": "Full authentication lifecycle: Signup, Verify OTP, Resend OTP (with 5-attempt / 1-hour block policy), Login, Google OAuth, Forgot Password, Reset Password, and Private Profile.",
+      "item": [
+        {
+          "name": "1. Signup",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Ahmed Ali\",\n  \"email\": \"{{userEmail}}\",\n  \"password\": \"{{userPassword}}\",\n  \"confirmPassword\": \"{{userPassword}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/signup",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "signup"]
+            },
+            "description": "### Public Endpoint (`@Public()`)\nRegisters a new unverified user and sends a 4-digit verification OTP (valid for 10 minutes) to their email.\n\n**Validation Rules:**\n- `name`: Required string\n- `email`: Valid, unique email address (stored normalized in lowercase)\n- `password`: Minimum 8 characters, at least 1 uppercase letter, 1 lowercase letter, 1 number, and 1 special character (`@$!%*?&`)\n- `confirmPassword`: Must match `password`\n\n**Responses:**\n- `201 Created`: Account created and OTP sent.\n- `400 Bad Request`: Email already exists, passwords do not match, or validation failed."
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "status": "Created",
+              "code": 201,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"message\": \"Account registered successfully. A verification code has been sent to your email.\"\n}"
+            },
+            {
+              "name": "400 Bad Request - Email Exists",
+              "status": "Bad Request",
+              "code": 400,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"message\": \"An account with this email address already exists.\",\n  \"error\": \"Bad Request\",\n  \"statusCode\": 400\n}"
+            }
+          ]
+        },
+        {
+          "name": "2. Verify OTP",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{userEmail}}\",\n  \"otp\": \"1234\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/verify-otp",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "verify-otp"]
+            },
+            "description": "### Public Endpoint (`@Public()`)\nVerifies a user's email address using the 4-digit OTP sent during signup or resend.\n\n**Validation Rules:**\n- `email`: Valid email address\n- `otp`: 4-digit numeric string\n\n**Responses:**\n- `200 OK`: Account verified; OTP fields and resend counters are cleared.\n- `400 Bad Request`: Invalid email/OTP, expired OTP, or account already verified."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"message\": \"Account verified successfully. You can now log in.\"\n}"
+            },
+            {
+              "name": "400 Bad Request - Invalid or Expired OTP",
+              "status": "Bad Request",
+              "code": 400,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"message\": \"Invalid OTP code.\",\n  \"error\": \"Bad Request\",\n  \"statusCode\": 400\n}"
+            }
+          ]
+        },
+        {
+          "name": "3. Resend OTP",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{userEmail}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/resend-otp",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "resend-otp"]
+            },
+            "description": "### Public Endpoint (`@Public()`)\nGenerates and sends a fresh 4-digit OTP (valid for 10 minutes) to an unverified user's email.\n\n**Rate Limiting Policy:**\n- Maximum **5 resend attempts** allowed.\n- After the 5th resend, further resend requests are **blocked for 1 hour** (`429 Too Many Requests`).\n- Once the 1-hour block expires, the counter resets to `0` and resending is automatically reopened.\n\n**Responses:**\n- `200 OK`: New OTP sent, returns `remainingAttempts`.\n- `400 Bad Request`: Account is already verified.\n- `404 Not Found`: Account not found.\n- `429 Too Many Requests`: User exceeded 5 resends and is blocked for 1 hour."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"message\": \"A new verification code has been sent to your email.\",\n  \"remainingAttempts\": 4\n}"
+            },
+            {
+              "name": "429 Too Many Requests - Blocked 1 Hour",
+              "status": "Too Many Requests",
+              "code": 429,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 429,\n  \"message\": \"Too many OTP resend attempts. Please try again in 60 minute(s).\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "4. Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  if (data.accessToken) {",
+                  "    pm.collectionVariables.set('accessToken', data.accessToken);",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{userEmail}}\",\n  \"password\": \"{{userPassword}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "login"]
+            },
+            "description": "### Public Endpoint (`@Public()`)\nAuthenticates a verified user using email and password and returns a JWT `accessToken`.\n\n> Automatically saves `accessToken` into the `{{accessToken}}` collection variable.\n\n**Responses:**\n- `200 OK`: Returns `accessToken` and `user` object.\n- `401 Unauthorized`: Invalid credentials, unverified email, or Google-only account without a password."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"message\": \"Login successful.\",\n  \"accessToken\": \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...\",\n  \"user\": {\n    \"id\": \"665f1a2b3c4d5e6f7a8b9c0d\",\n    \"name\": \"Ahmed Ali\",\n    \"email\": \"ahmed@example.com\",\n    \"isVerified\": true\n  }\n}"
+            },
+            {
+              "name": "401 Unauthorized - Unverified Account",
+              "status": "Unauthorized",
+              "code": 401,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"message\": \"Please verify your email address before logging in.\",\n  \"error\": \"Unauthorized\",\n  \"statusCode\": 401\n}"
+            }
+          ]
+        },
+        {
+          "name": "5. Google Sign-In / Sign-Up",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  if (data.accessToken) {",
+                  "    pm.collectionVariables.set('accessToken', data.accessToken);",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idToken\": \"<GOOGLE_ID_TOKEN_FROM_CLIENT>\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/google",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "google"]
+            },
+            "description": "### Public Endpoint (`@Public()`)\nUnified signup and login using a Google (Gmail) ID token obtained on the client via Google Sign-In.\n\n- Verifies `idToken` against `GOOGLE_CLIENT_ID` using `google-auth-library`.\n- If the user does not exist, creates a new verified account (`isNewUser: true`).\n- If the user already exists, links `googleId` (if not already linked), marks verified, and logs in (`isNewUser: false`).\n- Automatically saves `accessToken` into the `{{accessToken}}` collection variable.\n\n**Responses:**\n- `200 OK`: Returns `accessToken`, `isNewUser`, and `user` object.\n- `401 Unauthorized`: Invalid/expired Google ID token or unverified Google email.\n- `500 Internal Server Error`: `GOOGLE_CLIENT_ID` is missing in server environment."
+          },
+          "response": [
+            {
+              "name": "200 OK - New User Signup",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"message\": \"Account registered and logged in with Google successfully.\",\n  \"isNewUser\": true,\n  \"accessToken\": \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...\",\n  \"user\": {\n    \"id\": \"665f1a2b3c4d5e6f7a8b9c0d\",\n    \"name\": \"Ahmed Ali\",\n    \"email\": \"ahmed@gmail.com\",\n    \"avatar\": \"https://lh3.googleusercontent.com/...\",\n    \"isVerified\": true\n  }\n}"
+            },
+            {
+              "name": "401 Unauthorized - Invalid Google Token",
+              "status": "Unauthorized",
+              "code": 401,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"message\": \"Invalid or expired Google token.\",\n  \"error\": \"Unauthorized\",\n  \"statusCode\": 401\n}"
+            }
+          ]
+        },
+        {
+          "name": "6. Forgot Password",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{userEmail}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/forgot-password",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "forgot-password"]
+            },
+            "description": "### Public Endpoint (`@Public()`)\nInitiates the password reset flow by sending a 4-digit reset code (valid for 10 minutes) to the user's email.\n\nFor security (preventing email enumeration), returns a generic success message whether or not the email exists.\n\n**Responses:**\n- `200 OK`: Generic confirmation message."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"message\": \"If an account with this email exists, a password reset code has been sent.\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "7. Reset Password",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{userEmail}}\",\n  \"otp\": \"1234\",\n  \"newPassword\": \"NewPassword1!\",\n  \"confirmNewPassword\": \"NewPassword1!\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/reset-password",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "reset-password"]
+            },
+            "description": "### Public Endpoint (`@Public()`)\nResets the user's password using the 4-digit reset code sent by **Forgot Password**.\n\n**Validation Rules:**\n- `email`: Valid email address\n- `otp`: 4-digit numeric reset code\n- `newPassword`: Minimum 8 characters, at least 1 uppercase letter, 1 lowercase letter, 1 number, and 1 special character (`@$!%*?&`)\n- `confirmNewPassword`: Must match `newPassword`\n\n**Responses:**\n- `200 OK`: Password updated and reset token cleared.\n- `400 Bad Request`: Passwords do not match, invalid reset code, or expired reset code."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"message\": \"Password has been reset successfully.\"\n}"
+            },
+            {
+              "name": "400 Bad Request - Expired Code",
+              "status": "Bad Request",
+              "code": 400,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"message\": \"Reset code has expired. Please request a new one.\",\n  \"error\": \"Bad Request\",\n  \"statusCode\": 400\n}"
+            }
+          ]
+        },
+        {
+          "name": "8. Get Profile (Private)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/profile",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "profile"]
+            },
+            "description": "### Private Endpoint (Protected by Global `AuthGuard`)\nReturns the authenticated user's profile (excluding sensitive fields like `password`, `otp`, and `resetToken`).\n\n**Headers:**\n- `Authorization: Bearer {{accessToken}}`\n\n**Responses:**\n- `200 OK`: Authenticated user profile.\n- `401 Unauthorized`: Missing, invalid, or expired Bearer token.\n- `404 Not Found`: User no longer exists."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"_id\": \"665f1a2b3c4d5e6f7a8b9c0d\",\n  \"name\": \"Ahmed Ali\",\n  \"email\": \"ahmed@example.com\",\n  \"authProvider\": \"local\",\n  \"otpResendCount\": 0,\n  \"isVerified\": true,\n  \"createdAt\": \"2026-12-08T10:00:00.000Z\",\n  \"updatedAt\": \"2026-12-08T10:05:00.000Z\"\n}"
+            },
+            {
+              "name": "401 Unauthorized",
+              "status": "Unauthorized",
+              "code": 401,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"message\": \"Access token is missing.\",\n  \"error\": \"Unauthorized\",\n  \"statusCode\": 401\n}"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
